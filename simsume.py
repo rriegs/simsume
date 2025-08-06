@@ -37,22 +37,21 @@ def get_color_for_percentage(percentage):
 
 # Function to calculate the highest similarity score for a line in a file
 def check_line_in_file(line, file_path):
-    """Check the highest similarity score of a line in a file."""
+    """Check the highest similarity score of a line in a file. Returns (score, line_number)."""
     max_similarity = 0  # Track the highest similarity score
-
+    best_line_number = 0
     # Normalize whitespace in the input line
     normalized_line = normalize_whitespace(line)
-
     with open(file_path, 'r', encoding='utf-8') as f:
-        for file_line in f:
+        for idx, file_line in enumerate(f, 1):
             # Normalize whitespace in the target file line
             normalized_file_line = normalize_whitespace(file_line)
-
             # Calculate similarity score using RapidFuzz
             similarity = fuzz.ratio(normalized_line, normalized_file_line)
-            max_similarity = max(max_similarity, similarity)
-
-    return max_similarity
+            if similarity > max_similarity:
+                max_similarity = similarity
+                best_line_number = idx
+    return max_similarity, best_line_number
 
 # Function to process the input file and compare its lines to the target
 # This function handles both file and directory targets
@@ -67,12 +66,11 @@ def check_lines_in_target(input_file, target):
                     print("    : ")
                     continue
 
-                # Get the highest similarity score for the line
-                similarity = check_line_in_file(line, target)
-                # Get color for the percentage
+                # Get the highest similarity score and line number for the line
+                similarity, best_line_number = check_line_in_file(line, target)
                 color = get_color_for_percentage(similarity)
-                # Output the result for the current line with colored, right-aligned percentage
-                print(f"{color}{similarity:>3.0f}%{Style.RESET_ALL}: {line.rstrip('\r\n')}")
+                # Output the result for the current line with colored, right-aligned percentage, file, and line number
+                print(f"{color}{similarity:>3.0f}%{Style.RESET_ALL} {os.path.basename(target)}:{best_line_number}: {line.rstrip('\r\n')}")
 
     # Case 2: Target is a directory
     elif os.path.isdir(target):
@@ -83,20 +81,27 @@ def check_lines_in_target(input_file, target):
                     continue
 
                 max_similarity = 0  # Track the highest similarity score across all files
+                best_file = None
+                best_line_number = 0
 
                 # Walk through all files in the directory
                 for root, _, files in os.walk(target):
                     for file_name in files:
                         file_path = os.path.join(root, file_name)
 
-                        # Get the highest similarity score for the line in the current file
-                        similarity = check_line_in_file(line, file_path)
-                        max_similarity = max(max_similarity, similarity)
+                        # Get the highest similarity score and line number for the line in the current file
+                        similarity, line_number = check_line_in_file(line, file_path)
+                        if similarity > max_similarity:
+                            max_similarity = similarity
+                            best_file = file_path
+                            best_line_number = line_number
 
-                # Get color for the percentage
                 color = get_color_for_percentage(max_similarity)
-                # Output the result for the current line with colored, right-aligned percentage
-                print(f"{color}{max_similarity:>3.0f}%{Style.RESET_ALL}: {line.rstrip('\r\n')}")
+                # Output the result for the current line with colored, right-aligned percentage, file, and line number
+                if best_file:
+                    print(f"{color}{max_similarity:>3.0f}%{Style.RESET_ALL} {os.path.basename(best_file)}:{best_line_number}: {line.rstrip('\r\n')}")
+                else:
+                    print(f"{color}{max_similarity:>3.0f}%{Style.RESET_ALL}: {line.rstrip('\r\n')}")
 
     # Case 3: Target is neither a file nor a directory
     else:
