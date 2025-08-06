@@ -1,11 +1,39 @@
 import os
 import sys
 from rapidfuzz import fuzz  # Import RapidFuzz for string similarity scoring
+from colorama import Fore, Style, init  # Import colorama for colored output
+
+# Initialize colorama for cross-platform color support
+init(autoreset=True, strip=False)
 
 # Function to normalize whitespace in a string
 def normalize_whitespace(text):
     """Normalize whitespace in the text."""
     return ' '.join(text.split())
+
+# Function to get color for percentage based on similarity score
+def get_color_for_percentage(percentage):
+    """Return ANSI color code based on percentage (0% = red, 100% = green)."""
+    if percentage >= 90:
+        return Fore.GREEN
+    elif percentage >= 80:
+        return Fore.LIGHTGREEN_EX
+    elif percentage >= 70:
+        return Fore.YELLOW
+    elif percentage >= 60:
+        return Fore.LIGHTYELLOW_EX
+    elif percentage >= 50:
+        return Fore.LIGHTMAGENTA_EX
+    elif percentage >= 40:
+        return Fore.MAGENTA
+    elif percentage >= 30:
+        return Fore.LIGHTRED_EX
+    elif percentage >= 20:
+        return Fore.RED
+    elif percentage >= 10:
+        return Fore.LIGHTBLACK_EX
+    else:
+        return Fore.RED + Style.DIM
 
 # Function to calculate the highest similarity score for a line in a file
 def check_line_in_file(line, file_path):
@@ -41,8 +69,10 @@ def check_lines_in_target(input_file, target):
 
                 # Get the highest similarity score for the line
                 similarity = check_line_in_file(line, target)
-                # Output the result for the current line with right-aligned percentage
-                print(f"{similarity:>3.0f}%: {line.rstrip("\r\n")}")
+                # Get color for the percentage
+                color = get_color_for_percentage(similarity)
+                # Output the result for the current line with colored, right-aligned percentage
+                print(f"{color}{similarity:>3.0f}%{Style.RESET_ALL}: {line.rstrip('\r\n')}")
 
     # Case 2: Target is a directory
     elif os.path.isdir(target):
@@ -63,8 +93,10 @@ def check_lines_in_target(input_file, target):
                         similarity = check_line_in_file(line, file_path)
                         max_similarity = max(max_similarity, similarity)
 
-                # Output the result for the current line with right-aligned percentage
-                print(f"{max_similarity:>3.0f}%: {line.rstrip("\r\n")}")
+                # Get color for the percentage
+                color = get_color_for_percentage(max_similarity)
+                # Output the result for the current line with colored, right-aligned percentage
+                print(f"{color}{max_similarity:>3.0f}%{Style.RESET_ALL}: {line.rstrip('\r\n')}")
 
     # Case 3: Target is neither a file nor a directory
     else:
