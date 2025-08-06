@@ -2,15 +2,26 @@ import os
 import sys
 from rapidfuzz import fuzz  # Import RapidFuzz for string similarity scoring
 
+# Function to normalize whitespace in a string
+def normalize_whitespace(text):
+    """Normalize whitespace in the text."""
+    return ' '.join(text.split())
+
 # Function to calculate the highest similarity score for a line in a file
 def check_line_in_file(line, file_path):
     """Check the highest similarity score of a line in a file."""
     max_similarity = 0  # Track the highest similarity score
 
+    # Normalize whitespace in the input line
+    normalized_line = normalize_whitespace(line)
+
     with open(file_path, 'r', encoding='utf-8') as f:
         for file_line in f:
+            # Normalize whitespace in the target file line
+            normalized_file_line = normalize_whitespace(file_line)
+
             # Calculate similarity score using RapidFuzz
-            similarity = fuzz.ratio(line.strip(), file_line.strip())
+            similarity = fuzz.ratio(normalized_line, normalized_file_line)
             max_similarity = max(max_similarity, similarity)
 
     return max_similarity
@@ -25,20 +36,20 @@ def check_lines_in_target(input_file, target):
         with open(input_file, 'r', encoding='utf-8') as f:
             for line in f:
                 if not line.strip():  # Print blank lines without comparison
-                    print()
+                    print("    : ")
                     continue
 
                 # Get the highest similarity score for the line
                 similarity = check_line_in_file(line, target)
                 # Output the result for the current line with right-aligned percentage
-                print(f"{similarity:>3.0f}%: {line.strip()}")
+                print(f"{similarity:>3.0f}%: {line.rstrip("\r\n")}")
 
     # Case 2: Target is a directory
     elif os.path.isdir(target):
         with open(input_file, 'r', encoding='utf-8') as f:
             for line in f:
                 if not line.strip():  # Print blank lines without comparison
-                    print()
+                    print("    : ")
                     continue
 
                 max_similarity = 0  # Track the highest similarity score across all files
@@ -53,7 +64,7 @@ def check_lines_in_target(input_file, target):
                         max_similarity = max(max_similarity, similarity)
 
                 # Output the result for the current line with right-aligned percentage
-                print(f"{max_similarity:>3.0f}%: {line.strip()}")
+                print(f"{max_similarity:>3.0f}%: {line.rstrip("\r\n")}")
 
     # Case 3: Target is neither a file nor a directory
     else:
