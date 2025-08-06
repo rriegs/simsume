@@ -1,15 +1,19 @@
 import os
 import sys
+from rapidfuzz import fuzz  # Import RapidFuzz for string similarity scoring
 
-# Function to check if a specific line exists in a given file
+# Function to calculate the highest similarity score for a line in a file
 def check_line_in_file(line, file_path):
-    """Check if a line exists in a file."""
+    """Check the highest similarity score of a line in a file."""
+    max_similarity = 0  # Track the highest similarity score
+
     with open(file_path, 'r', encoding='utf-8') as f:
         for file_line in f:
-            # Check if the stripped line is a substring of any line in the file
-            if line.strip() in file_line:
-                return True
-    return False
+            # Calculate similarity score using RapidFuzz
+            similarity = fuzz.ratio(line.strip(), file_line.strip())
+            max_similarity = max(max_similarity, similarity)
+
+    return max_similarity
 
 # Function to process the input file and compare its lines to the target
 # This function handles both file and directory targets
@@ -20,44 +24,36 @@ def check_lines_in_target(input_file, target):
     if os.path.isfile(target):
         with open(input_file, 'r', encoding='utf-8') as f:
             for line in f:
-                # Skip blank lines to improve performance
-                if not line.strip():
+                if not line.strip():  # Print blank lines without comparison
+                    print()
                     continue
 
-                # Check if the line exists in the target file
-                if check_line_in_file(line, target):
-                    print(f"100%: {line.strip()}")
-                else:
-                    print(f"  0%: {line.strip()}")
+                # Get the highest similarity score for the line
+                similarity = check_line_in_file(line, target)
+                # Output the result for the current line with right-aligned percentage
+                print(f"{similarity:>3.0f}%: {line.strip()}")
 
     # Case 2: Target is a directory
     elif os.path.isdir(target):
         with open(input_file, 'r', encoding='utf-8') as f:
             for line in f:
-                # Skip blank lines to improve performance
-                if not line.strip():
+                if not line.strip():  # Print blank lines without comparison
+                    print()
                     continue
 
-                found = False  # Flag to track if the line is found
+                max_similarity = 0  # Track the highest similarity score across all files
 
                 # Walk through all files in the directory
                 for root, _, files in os.walk(target):
                     for file_name in files:
                         file_path = os.path.join(root, file_name)
 
-                        # Check if the line exists in the current file
-                        if check_line_in_file(line, file_path):
-                            found = True
-                            break
+                        # Get the highest similarity score for the line in the current file
+                        similarity = check_line_in_file(line, file_path)
+                        max_similarity = max(max_similarity, similarity)
 
-                    if found:  # Exit early if the line is found
-                        break
-
-                # Output the result for the current line
-                if found:
-                    print(f"100%: {line.strip()}")
-                else:
-                    print(f"  0%: {line.strip()}")
+                # Output the result for the current line with right-aligned percentage
+                print(f"{max_similarity:>3.0f}%: {line.strip()}")
 
     # Case 3: Target is neither a file nor a directory
     else:
@@ -88,8 +84,6 @@ if __name__ == "__main__":
     check_lines_in_target(input_file, target)
 
 # Future enhancements:
-# - Add support for inexact string matching (e.g., Levenshtein distance)
-# - Implement percentage-based similarity scoring
 # - Handle paragraphs that have been manually split into multiple lines
 # - Handle smaller text structures like sentences within lengthy paragraphs
 # - Handle larger text structures like sections or bulleted lists
